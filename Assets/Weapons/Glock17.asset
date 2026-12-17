@@ -16,7 +16,7 @@ MonoBehaviour:
   availableFireModes: 00000000i
   burstCount: 3
   compatibleCaliber: 0
-  baseDamage: 25
+  baseDamage: 5
   fireRate: 0.15
   spreadAngle: 4
   range: 20

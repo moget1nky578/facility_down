@@ -24,7 +24,9 @@ public class Weapon : MonoBehaviour
     [SerializeField] private BulletTracer tracerPrefab;
 
     private PlayerInputHandler input;
+    private PlayerInventory inventory;
     private GameObject ownerRoot;
+
     private float nextFireTime;
     private int currentFireModeIndex;
     private bool isBursting;
@@ -36,6 +38,7 @@ public class Weapon : MonoBehaviour
     private void Start()
     {
         input = GetComponentInParent<PlayerInputHandler>();
+        inventory = GetComponentInParent<PlayerInventory>();
         ownerRoot = input != null ? input.gameObject : transform.root.gameObject;
 
         if (weaponData != null && (currentMagazine == null || currentMagazine.maxCapacity == 0))
@@ -51,25 +54,25 @@ public class Weapon : MonoBehaviour
 
     private void Update()
     {
-        if (input == null || weaponData == null || isBursting) return;
-
-        // Запуск или отмена мини-игры перезарядки по кнопке R
         if (input.ReloadPressedThisFrame && reloadMinigame != null)
         {
             if (input.IsInMinigame)
             {
                 reloadMinigame.CancelReload();
             }
-            else
+            else if (inventory != null)
             {
-                // Пока нет инвентаря (Пункт 4), создаём полный магазин для теста
-                Magazine freshMag = new Magazine(
-                    weaponData.weaponName + " Mag",
-                    weaponData.compatibleCaliber,
-                    weaponData.defaultMagCapacity,
-                    weaponData.defaultMagCapacity
-                );
-                reloadMinigame.StartReload(this, input, freshMag);
+                // Ищем в рюкзаке самый полный магазин нужного калибра
+                Magazine nextMag = inventory.GetBestMagazine(weaponData.compatibleCaliber);
+
+                if (nextMag != null)
+                {
+                    reloadMinigame.StartReload(this, input, inventory, nextMag);
+                }
+                else
+                {
+                    Debug.Log("В инвентаре нет заряженных магазинов этого калибра!");
+                }
             }
             return;
         }
@@ -168,9 +171,15 @@ public class Weapon : MonoBehaviour
                 SoftFFMultiplier = softFFMultiplier
             };
 
-            // Если попали в препятствие или врага — обрываем трассер ровно в точке попадания!
+            // Ищем интерфейс IDamageable на объекте попадания (или его родителе) и наносим урон!
+            IDamageable damageable = hit.collider.GetComponentInParent<IDamageable>();
+            if (damageable != null)
+            {
+                damageable.TakeDamage(info);
+            }
+
             endPoint = hit.point;
-            break; // Выход из цикла, чтобы всё равно дойти до создания трассера ниже
+            break;
         }
 
         // Создание визуального следа пули от дула до точки попадания/максимальной дальности

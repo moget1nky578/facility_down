@@ -1,6 +1,6 @@
 using UnityEngine;
 using UnityEngine.UI;
-using TMPro; // Если нет TextMeshPro, замени на using UnityEngine.UI; и Text
+using TMPro;
 
 public class ReloadMinigameUI : MonoBehaviour
 {
@@ -20,7 +20,8 @@ public class ReloadMinigameUI : MonoBehaviour
 
     private Weapon targetWeapon;
     private PlayerInputHandler playerInput;
-    private Magazine pendingMagazine; // Новый магазин, который мы вставляем
+    private PlayerInventory targetInventory;
+    private Magazine pendingMagazine; // Новый магазин, который будет вставлен
 
     private void Start()
     {
@@ -33,10 +34,11 @@ public class ReloadMinigameUI : MonoBehaviour
     }
 
     // Запуск мини-игры из скрипта Weapon
-    public void StartReload(Weapon weapon, PlayerInputHandler input, Magazine newMagazine)
+    public void StartReload(Weapon weapon, PlayerInputHandler input, PlayerInventory inventory, Magazine newMagazine)
     {
         targetWeapon = weapon;
         playerInput = input;
+        targetInventory = inventory;
         pendingMagazine = newMagazine;
 
         playerInput.IsInMinigame = true;
@@ -74,22 +76,28 @@ public class ReloadMinigameUI : MonoBehaviour
 
     private void OnMagazineInserted()
     {
-        // Проверяем до замены, был ли старый магазин пустым
         bool wasEmpty = targetWeapon.CurrentMagazine == null || targetWeapon.CurrentMagazine.currentAmmo <= 0;
 
-        targetWeapon.SwapMagazine(pendingMagazine);
+        // 1. Забираем новый магазин из рюкзака
+        if (targetInventory != null)
+            targetInventory.RemoveMagazine(pendingMagazine);
+
+        // 2. Меняем магазин в оружии и получаем старый
+        Magazine oldMag = targetWeapon.SwapMagazine(pendingMagazine);
+
+        // 3. Возвращаем старый магазин обратно в рюкзак (с его остатком патронов!)
+        if (targetInventory != null && oldMag != null)
+            targetInventory.AddMagazine(oldMag);
 
         if (wasEmpty)
         {
-            // Патронник пуст — нужно передёрнуть затвор / снять с задержки
             boltPart.CanDrag = true;
             if (statusText != null) statusText.text = "3. Передёрни затвор";
         }
         else
         {
-            // Тактическая перезарядка: патрон уже в стволе, затвор дёргать не надо!
             CloseMinigame();
-            Debug.Log("Тактическая перезарядка завершена (патрон в стволе)!");
+            Debug.Log("Тактическая перезарядка завершена!");
         }
     }
 
