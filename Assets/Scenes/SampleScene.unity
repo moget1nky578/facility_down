@@ -712,6 +712,7 @@ GameObject:
   - component: {fileID: 570325666}
   - component: {fileID: 570325668}
   - component: {fileID: 570325667}
+  - component: {fileID: 570325669}
   m_Layer: 5
   m_Name: ReloadPanel
   m_TagString: Untagged
@@ -781,6 +782,20 @@ CanvasRenderer:
   m_PrefabAsset: {fileID: 0}
   m_GameObject: {fileID: 570325665}
   m_CullTransparentMesh: 1
+--- !u!114 &570325669
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 570325665}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 3312d7739989d2b4e91e6319e9a96d76, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: UnityEngine.UI::UnityEngine.UI.RectMask2D
+  m_Padding: {x: 0, y: 0, z: 0, w: 0}
+  m_Softness: {x: 0, y: 0}
 --- !u!1 &619394800
 GameObject:
   m_ObjectHideFlags: 0
@@ -1586,7 +1601,7 @@ GameObject:
   serializedVersion: 6
   m_Component:
   - component: {fileID: 1820213939}
-  m_Layer: 3
+  m_Layer: 6
   m_Name: FirePoint
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1734,7 +1749,7 @@ GameObject:
   - component: {fileID: 1912019478}
   - component: {fileID: 1912019477}
   - component: {fileID: 1912019480}
-  m_Layer: 3
+  m_Layer: 6
   m_Name: Player
   m_TagString: Untagged
   m_Icon: {fileID: 0}
@@ -1934,7 +1949,7 @@ MonoBehaviour:
   ownerTeamId: 1
   friendlyFireMode: 1
   softFFMultiplier: 0.25
-  tracerPrefab: {fileID: 0}
+  tracerPrefab: {fileID: 951169517289302966, guid: 04bc475574354334ebc0f19a2140f282, type: 3}
 --- !u!1660057539 &9223372036854775807
 SceneRoots:
   m_ObjectHideFlags: 0
