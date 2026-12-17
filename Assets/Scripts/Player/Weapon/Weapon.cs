@@ -32,7 +32,6 @@ public class Weapon : MonoBehaviour
         input = GetComponentInParent<PlayerInputHandler>();
         ownerRoot = input != null ? input.gameObject : transform.root.gameObject;
 
-        // Выдаём временный полный магазин при старте игры
         if (weaponData != null && (currentMagazine == null || currentMagazine.maxCapacity == 0))
         {
             currentMagazine = new Magazine(
@@ -48,7 +47,6 @@ public class Weapon : MonoBehaviour
     {
         if (input == null || weaponData == null || isBursting) return;
 
-        // Если режимов не задали в Inspector — страхуемся, чтобы не было ошибки
         if (weaponData.availableFireModes == null || weaponData.availableFireModes.Length == 0) return;
 
         switch (CurrentFireMode)

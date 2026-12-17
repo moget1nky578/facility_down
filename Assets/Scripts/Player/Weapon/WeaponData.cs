@@ -2,9 +2,9 @@ using UnityEngine;
 
 public enum FireMode
 {
-    SemiAuto, // Одиночный (пистолеты)
-    Burst,    // Очередь с отсечкой (по 2-3 патрона)
-    FullAuto  // Автоматический (автоматы, пулемёты)
+    SemiAuto, // Одиночный
+    Burst,    // Очередь с отсечкой
+    FullAuto  // Автоматический
 }
 
 [CreateAssetMenu(fileName = "NewWeaponData", menuName = "Weapons/Weapon Data")]
