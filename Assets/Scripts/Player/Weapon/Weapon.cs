@@ -8,6 +8,9 @@ public class Weapon : MonoBehaviour
     [SerializeField] private Transform firePoint;
     [SerializeField] private LayerMask hitLayers;
 
+    [Header("UI Перезарядки")]
+    [SerializeField] private ReloadMinigameUI reloadMinigame;
+
     [Header("Текущий магазин")]
     [SerializeField] private Magazine currentMagazine;
 
@@ -16,6 +19,9 @@ public class Weapon : MonoBehaviour
     [SerializeField] private FriendlyFireMode friendlyFireMode = FriendlyFireMode.Soft;
     [Range(0f, 1f)]
     [SerializeField] private float softFFMultiplier = 0.25f;
+
+    [Header("Визуал выстрела")]
+    [SerializeField] private BulletTracer tracerPrefab;
 
     private PlayerInputHandler input;
     private GameObject ownerRoot;
@@ -47,6 +53,30 @@ public class Weapon : MonoBehaviour
     {
         if (input == null || weaponData == null || isBursting) return;
 
+        // Запуск или отмена мини-игры перезарядки по кнопке R
+        if (input.ReloadPressedThisFrame && reloadMinigame != null)
+        {
+            if (input.IsInMinigame)
+            {
+                reloadMinigame.CancelReload();
+            }
+            else
+            {
+                // Пока нет инвентаря (Пункт 4), создаём полный магазин для теста
+                Magazine freshMag = new Magazine(
+                    weaponData.weaponName + " Mag",
+                    weaponData.compatibleCaliber,
+                    weaponData.defaultMagCapacity,
+                    weaponData.defaultMagCapacity
+                );
+                reloadMinigame.StartReload(this, input, freshMag);
+            }
+            return;
+        }
+
+        // Если открыта мини-игра — не стреляем
+        if (input.IsInMinigame) return;
+
         if (weaponData.availableFireModes == null || weaponData.availableFireModes.Length == 0) return;
 
         switch (CurrentFireMode)
@@ -74,6 +104,7 @@ public class Weapon : MonoBehaviour
                 }
                 break;
         }
+
     }
 
     private void TryShoot()
@@ -118,6 +149,9 @@ public class Weapon : MonoBehaviour
         Quaternion spreadRotation = Quaternion.Euler(0f, 0f, randomSpread);
         Vector2 shootDirection = spreadRotation * firePoint.right;
 
+        // По умолчанию считаем, что пуля улетела на максимальную дальность
+        Vector2 endPoint = (Vector2)firePoint.position + shootDirection * weaponData.range;
+
         RaycastHit2D[] hits = Physics2D.RaycastAll(firePoint.position, shootDirection, weaponData.range, hitLayers);
 
         foreach (RaycastHit2D hit in hits)
@@ -134,11 +168,17 @@ public class Weapon : MonoBehaviour
                 SoftFFMultiplier = softFFMultiplier
             };
 
-            Debug.DrawLine(firePoint.position, hit.point, Color.red, 0.2f);
-            return;
+            // Если попали в препятствие или врага — обрываем трассер ровно в точке попадания!
+            endPoint = hit.point;
+            break; // Выход из цикла, чтобы всё равно дойти до создания трассера ниже
         }
 
-        Debug.DrawRay(firePoint.position, shootDirection * weaponData.range, Color.yellow, 0.2f);
+        // Создание визуального следа пули от дула до точки попадания/максимальной дальности
+        if (tracerPrefab != null)
+        {
+            BulletTracer tracer = Instantiate(tracerPrefab, firePoint.position, Quaternion.identity);
+            tracer.Init(firePoint.position, endPoint);
+        }
     }
 
     public void CycleFireMode()
