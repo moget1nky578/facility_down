@@ -10,8 +10,8 @@ public class Health : MonoBehaviour, IDamageable
     private float currentHealth;
     private bool isDead;
 
-    // События для UI, анимаций и ИИ врага
-    public Action<float, float> OnHealthChanged; // (текущее HP, макс HP)
+    public Action<float, float> OnHealthChanged;
+    public Action<DamageInfo> OnDamaged;
     public Action OnDied;
 
     public float CurrentHealth => currentHealth;
@@ -28,16 +28,28 @@ public class Health : MonoBehaviour, IDamageable
     {
         if (isDead) return;
 
-        // Вызов наш готового расчёта с учётом команд и режима FF
         float finalDamage = info.CalculateFinalDamage(teamId);
 
-        // Если урон равен 0 (например, FriendlyFireMode.Off по союзнику) — выходим
         if (finalDamage <= 0f) return;
 
         currentHealth = Mathf.Clamp(currentHealth - finalDamage, 0f, maxHealth);
         OnHealthChanged?.Invoke(currentHealth, maxHealth);
+        OnDamaged?.Invoke(info);
 
         Debug.Log($"{gameObject.name} получил {finalDamage} урона! Осталось HP: {currentHealth}/{maxHealth}");
+
+        if (currentHealth <= 0f)
+        {
+            Die();
+        }
+    }
+
+    public void ApplyDirectDamage(float amount)
+    {
+        if (isDead || amount <= 0f) return;
+
+        currentHealth = Mathf.Clamp(currentHealth - amount, 0f, maxHealth);
+        OnHealthChanged?.Invoke(currentHealth, maxHealth);
 
         if (currentHealth <= 0f)
         {

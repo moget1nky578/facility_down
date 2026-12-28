@@ -15,6 +15,11 @@ public class EnemyAI : MonoBehaviour
     [SerializeField] private LayerMask targetLayer; // Слой игрока (Player)
     [SerializeField] private LayerMask obstacleLayer;
 
+    [Header("Анимация")]
+    [SerializeField] private Animator animator; // Сюда перетащим Animator с объекта Visual
+
+    private static readonly int DieHash = Animator.StringToHash("Die");
+
     private Rigidbody2D rb;
     private Health health;
     private Transform target;
@@ -121,8 +126,24 @@ public class EnemyAI : MonoBehaviour
 
     private void HandleDeath()
     {
+        // 1. Останавливаем движение и отключаем физику с коллайдером, чтобы труп не мешал ходить и стрелять
         rb.linearVelocity = Vector2.zero;
-        // Пока просто удаляю объект врага при смерти (позже заменю на труп с лутом)
-        Destroy(gameObject);
+        rb.simulated = false;
+
+        Collider2D col = GetComponent<Collider2D>();
+        if (col != null) col.enabled = false;
+
+        // 2. Запускаем анимацию падения
+        if (animator != null)
+        {
+            animator.SetTrigger(DieHash);
+        }
+
+        // 3. Опускаем спрайт на слой ниже живых персонажей (чтобы живые ходили поверх трупа)
+        SpriteRenderer sr = GetComponentInChildren<SpriteRenderer>();
+        if (sr != null) sr.sortingOrder = -5;
+
+        // Выключаем сам скрипт ИИ (объект остаётся лежать на полу как труп!)
+        enabled = false;
     }
 }

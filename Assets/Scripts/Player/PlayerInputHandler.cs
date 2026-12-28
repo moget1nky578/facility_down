@@ -9,6 +9,7 @@ public class PlayerInputHandler : MonoBehaviour
     [SerializeField] private InputActionReference attackAction;
     [SerializeField] private InputActionReference reloadAction;
 
+    public bool InventoryPressedThisFrame { get; private set; }
     public bool ReloadPressedThisFrame { get; private set; }
     public bool IsInMinigame { get; set; }
     public Vector2 MoveInput { get; private set; }
@@ -50,6 +51,8 @@ public class PlayerInputHandler : MonoBehaviour
         AttackPressedThisFrame = !IsInMinigame && attackAction.action.WasPressedThisFrame();
 
         ReloadPressedThisFrame = (reloadAction != null && reloadAction.action.WasPressedThisFrame()) || (Keyboard.current != null && Keyboard.current.rKey.wasPressedThisFrame);
+
+        InventoryPressedThisFrame = Keyboard.current != null && (Keyboard.current.tabKey.wasPressedThisFrame || Keyboard.current.iKey.wasPressedThisFrame);
 
         if (mainCam != null && !IsInMinigame)
         {

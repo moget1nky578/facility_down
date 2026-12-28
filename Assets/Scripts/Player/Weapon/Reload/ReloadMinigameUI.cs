@@ -5,58 +5,54 @@ using TMPro;
 public class ReloadMinigameUI : MonoBehaviour
 {
     [Header("Основные ссылки")]
-    [SerializeField] private GameObject minigamePanel;       // Корневая панель UI мини-игры
-    [SerializeField] private TextMeshProUGUI statusText;     // Подсказка игроку (что делать сейчас)
+    [SerializeField] private GameObject minigamePanel;
+    [SerializeField] private TextMeshProUGUI statusText;
 
     [Header("Этап 1: Сброс старого магазина")]
-    [SerializeField] private Button ejectButton;             // Кнопка защёлки сброса
-    [SerializeField] private GameObject oldMagazineVisual;   // Картинка старого магазина в оружии
+    [SerializeField] private Button ejectButton;
+    [SerializeField] private GameObject oldMagazineVisual;
 
     [Header("Этап 2: Вставка нового магазина")]
-    [SerializeField] private DraggableReloadPart newMagPart; // Перетаскиваемый новый магазин
+    [SerializeField] private DraggableReloadPart newMagPart;
 
     [Header("Этап 3: Передёргивание затвора")]
-    [SerializeField] private DraggableReloadPart boltPart;   // Перетаскиваемая ручка затвора
+    [SerializeField] private DraggableReloadPart boltPart;
 
     private Weapon targetWeapon;
     private PlayerInputHandler playerInput;
-    private PlayerInventory targetInventory;
-    private Magazine pendingMagazine; // Новый магазин, который будет вставлен
+    private InventoryGrid targetInventory;
+    private InventoryItem pendingMagazineItem;
+    private ItemData pendingMagazineData;
 
     private void Start()
     {
         minigamePanel.SetActive(false);
 
-        // Подписываемся на действия игрока в UI
         ejectButton.onClick.AddListener(OnEjectClicked);
         newMagPart.OnSnappedToTarget += OnMagazineInserted;
         boltPart.OnSnappedToTarget += OnBoltPulled;
     }
 
-    // Запуск мини-игры из скрипта Weapon
-    public void StartReload(Weapon weapon, PlayerInputHandler input, PlayerInventory inventory, Magazine newMagazine)
+    public void StartReload(Weapon weapon, PlayerInputHandler input, InventoryGrid inventory, InventoryItem newMagazineItem)
     {
         targetWeapon = weapon;
         playerInput = input;
         targetInventory = inventory;
-        pendingMagazine = newMagazine;
+        pendingMagazineItem = newMagazineItem;
+        pendingMagazineData = newMagazineItem.data;
 
         playerInput.IsInMinigame = true;
         minigamePanel.SetActive(true);
 
-        // Проверяем, пуст ли магазин (встал ли пистолет на затворную задержку)
         bool isEmptyReload = targetWeapon.CurrentMagazine == null || targetWeapon.CurrentMagazine.currentAmmo <= 0;
 
-        // Этап 1: Старый магазин на месте, кнопка сброса активна
         oldMagazineVisual.SetActive(true);
         ejectButton.interactable = true;
 
-        // Этап 2: Новый магазин виден, но пока заблокирован
         newMagPart.ResetPart(false);
         newMagPart.gameObject.SetActive(true);
         newMagPart.CanDrag = false;
 
-        // Этап 3: Затвор на месте; если магазин пуст — стоит сзади на задержке!
         boltPart.ResetPart(isEmptyReload);
         boltPart.gameObject.SetActive(true);
         boltPart.CanDrag = false;
@@ -69,7 +65,6 @@ public class ReloadMinigameUI : MonoBehaviour
         oldMagazineVisual.SetActive(false);
         ejectButton.interactable = false;
 
-        // Разрешаем тащить новый магазин
         newMagPart.CanDrag = true;
         if (statusText != null) statusText.text = "2. Вставь новый магазин";
     }
@@ -78,16 +73,22 @@ public class ReloadMinigameUI : MonoBehaviour
     {
         bool wasEmpty = targetWeapon.CurrentMagazine == null || targetWeapon.CurrentMagazine.currentAmmo <= 0;
 
-        // 1. Забираем новый магазин из рюкзака
         if (targetInventory != null)
-            targetInventory.RemoveMagazine(pendingMagazine);
+            targetInventory.RemoveItem(pendingMagazineItem);
 
-        // 2. Меняем магазин в оружии и получаем старый
-        Magazine oldMag = targetWeapon.SwapMagazine(pendingMagazine);
+        Magazine newMag = new Magazine(
+            pendingMagazineData.itemName,
+            pendingMagazineData.caliber,
+            pendingMagazineData.magazineCapacity,
+            pendingMagazineItem.currentAmmo
+        );
+        Magazine oldMag = targetWeapon.SwapMagazine(newMag);
 
-        // 3. Возвращаем старый магазин обратно в рюкзак (с его остатком патронов!)
         if (targetInventory != null && oldMag != null)
-            targetInventory.AddMagazine(oldMag);
+        {
+            InventoryItem returnedMagItem = new InventoryItem(pendingMagazineData, 1, oldMag.currentAmmo);
+            targetInventory.TryAutoAddItem(returnedMagItem);
+        }
 
         if (wasEmpty)
         {
@@ -101,8 +102,6 @@ public class ReloadMinigameUI : MonoBehaviour
         }
     }
 
-
-    // Этап 3 пройден — перезарядка завершена!
     private void OnBoltPulled()
     {
         CloseMinigame();

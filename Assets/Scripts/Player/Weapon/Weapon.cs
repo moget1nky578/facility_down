@@ -8,11 +8,12 @@ public class Weapon : MonoBehaviour
     [SerializeField] private Transform firePoint;
     [SerializeField] private LayerMask hitLayers;
 
-    [Header("UI Перезарядки")]
-    [SerializeField] private ReloadMinigameUI reloadMinigame;
-
     [Header("Текущий магазин")]
     [SerializeField] private Magazine currentMagazine;
+
+    [Header("Визуал и UI")]
+    [SerializeField] private BulletTracer tracerPrefab;
+    [SerializeField] private ReloadMinigameUI reloadMinigame;
 
     [Header("Настройки Friendly Fire")]
     [SerializeField] private int ownerTeamId = 1;
@@ -20,13 +21,9 @@ public class Weapon : MonoBehaviour
     [Range(0f, 1f)]
     [SerializeField] private float softFFMultiplier = 0.25f;
 
-    [Header("Визуал выстрела")]
-    [SerializeField] private BulletTracer tracerPrefab;
-
     private PlayerInputHandler input;
-    private PlayerInventory inventory;
+    private InventoryGrid inventory;
     private GameObject ownerRoot;
-
     private float nextFireTime;
     private int currentFireModeIndex;
     private bool isBursting;
@@ -38,7 +35,7 @@ public class Weapon : MonoBehaviour
     private void Start()
     {
         input = GetComponentInParent<PlayerInputHandler>();
-        inventory = GetComponentInParent<PlayerInventory>();
+        inventory = GetComponentInParent<InventoryGrid>();
         ownerRoot = input != null ? input.gameObject : transform.root.gameObject;
 
         if (weaponData != null && (currentMagazine == null || currentMagazine.maxCapacity == 0))
@@ -54,6 +51,8 @@ public class Weapon : MonoBehaviour
 
     private void Update()
     {
+        if (input == null || weaponData == null || isBursting) return;
+
         if (input.ReloadPressedThisFrame && reloadMinigame != null)
         {
             if (input.IsInMinigame)
@@ -62,22 +61,20 @@ public class Weapon : MonoBehaviour
             }
             else if (inventory != null)
             {
-                // Ищем в рюкзаке самый полный магазин нужного калибра
-                Magazine nextMag = inventory.GetBestMagazine(weaponData.compatibleCaliber);
+                InventoryItem nextMagItem = inventory.GetBestMagazine(weaponData.compatibleCaliber);
 
-                if (nextMag != null)
+                if (nextMagItem != null)
                 {
-                    reloadMinigame.StartReload(this, input, inventory, nextMag);
+                    reloadMinigame.StartReload(this, input, inventory, nextMagItem);
                 }
                 else
                 {
-                    Debug.Log("В инвентаре нет заряженных магазинов этого калибра!");
+                    Debug.Log("В сетке инвентаря нет заряженных магазинов этого калибра!");
                 }
             }
             return;
         }
 
-        // Если открыта мини-игра — не стреляем
         if (input.IsInMinigame) return;
 
         if (weaponData.availableFireModes == null || weaponData.availableFireModes.Length == 0) return;
@@ -107,14 +104,13 @@ public class Weapon : MonoBehaviour
                 }
                 break;
         }
-
     }
 
     private void TryShoot()
     {
         if (currentMagazine == null || !currentMagazine.TryConsumeAmmo())
         {
-            Debug.Log("Магазин пуст");
+            Debug.Log("*Щёлк* — магазин пуст!");
             return;
         }
 
@@ -152,7 +148,6 @@ public class Weapon : MonoBehaviour
         Quaternion spreadRotation = Quaternion.Euler(0f, 0f, randomSpread);
         Vector2 shootDirection = spreadRotation * firePoint.right;
 
-        // По умолчанию считаем, что пуля улетела на максимальную дальность
         Vector2 endPoint = (Vector2)firePoint.position + shootDirection * weaponData.range;
 
         RaycastHit2D[] hits = Physics2D.RaycastAll(firePoint.position, shootDirection, weaponData.range, hitLayers);
@@ -171,7 +166,6 @@ public class Weapon : MonoBehaviour
                 SoftFFMultiplier = softFFMultiplier
             };
 
-            // Ищем интерфейс IDamageable на объекте попадания (или его родителе) и наносим урон!
             IDamageable damageable = hit.collider.GetComponentInParent<IDamageable>();
             if (damageable != null)
             {
@@ -182,7 +176,6 @@ public class Weapon : MonoBehaviour
             break;
         }
 
-        // Создание визуального следа пули от дула до точки попадания/максимальной дальности
         if (tracerPrefab != null)
         {
             BulletTracer tracer = Instantiate(tracerPrefab, firePoint.position, Quaternion.identity);

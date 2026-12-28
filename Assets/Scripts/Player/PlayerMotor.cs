@@ -13,6 +13,7 @@ public class PlayerMotor : MonoBehaviour
 
     private Rigidbody2D rb;
     private PlayerInputHandler input;
+    private PlayerMedical medical;
 
     // Кэширует ID параметра для оптимизации (чтобы не искать по строке каждый кадр)
     private static readonly int SpeedHash = Animator.StringToHash("Speed");
@@ -21,6 +22,7 @@ public class PlayerMotor : MonoBehaviour
     {
         rb = GetComponent<Rigidbody2D>();
         input = GetComponent<PlayerInputHandler>();
+        medical = GetComponent<PlayerMedical>();
 
         if (animator == null)
             animator = GetComponentInChildren<Animator>();
@@ -28,8 +30,12 @@ public class PlayerMotor : MonoBehaviour
 
     private void FixedUpdate()
     {
-        float currentSpeed = input.IsSprinting ? sprintSpeed : walkSpeed;
-        rb.linearVelocity = input.MoveInput * currentSpeed;
+        // Проверяем, разрешён ли спринт (при переломе бегать нельзя)
+        bool canSprint = medical == null || medical.CanSprint;
+        float speedMult = medical != null ? medical.SpeedMultiplier : 1f;
+
+        float baseSpeed = (input.IsSprinting && canSprint) ? sprintSpeed : walkSpeed;
+        rb.linearVelocity = input.MoveInput * (baseSpeed * speedMult);
 
         if (animator != null)
         {
